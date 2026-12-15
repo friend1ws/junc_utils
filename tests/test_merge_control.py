@@ -2,7 +2,7 @@
 
 from __future__ import print_function
 import unittest
-import os, glob, tempfile, shutil, filecmp
+import os, glob, gzip, tempfile, shutil
 import junc_utils
 # from .check_download import *
 
@@ -35,8 +35,11 @@ class TestMergeControl(unittest.TestCase):
         args = self.parser.parse_args(["merge_control", input_list_file, output_file])
         args.func(args)
 
-        self.assertTrue(filecmp.cmp(output_file, answer_file, shallow=False))
-        
+        # compressed bytes depend on the bgzip version, so compare the uncompressed contents
+        with gzip.open(output_file, 'rb') as hin1, gzip.open(answer_file, 'rb') as hin2:
+            self.assertTrue(hin1.read() == hin2.read())
+
+
         shutil.rmtree(tmp_dir)
 
 if __name__ == "__main__":
