@@ -1,6 +1,5 @@
 #! /usr/bin/env python
 
-from __future__ import print_function
 import subprocess
 import pysam
 import annot_utils.exon
@@ -26,10 +25,6 @@ def get_snv_junction2(input_file, output_file, mutation_file, donor_size, accept
     acceptor_size_intron, acceptor_size_exon = [int(x) for x in acceptor_size.split(',')]
 
     searchMargin1 = 100 
-    searchMargin2 = 10
-
-    splicingDonnorMotif = ["AG", "GTRAGT"]
-    splicingAcceptorMotif = ["YYYYNCAG", "G"]
 
     # the gene names have to be the same as those in the annotated junction file (junc_utils annotate)
     annot_utils.exon.make_exon_info(output_file + ".tmp.refExon.bed.gz", gene_model, genome_id, is_grc, True)
@@ -114,7 +109,7 @@ def get_snv_junction2(input_file, output_file, mutation_file, donor_size, accept
             tabixErrorFlag1 = 0
             try:
                 mutation_lines = mutation_tb.fetch(firstSearchRegion[0], firstSearchRegion[1], firstSearchRegion[2])
-            except Exception as inst:
+            except Exception:
                 # print >> sys.stderr, "%s: %s at the following key:" % (type(inst), inst.args)
                 # print >> sys.stderr, '\t'.join(F)
                 tabixErrorFlag1 = 1
@@ -128,7 +123,7 @@ def get_snv_junction2(input_file, output_file, mutation_file, donor_size, accept
                 tabixErrorFlag2 = 0
                 try:
                     exon_lines = exon_tb.fetch(chr_name, firstSearchRegion[1], firstSearchRegion[2])
-                except Exception as inst:
+                except Exception:
                     # print >> sys.stderr, "%s: %s at the following key:" % (type(inst), inst.args)
                     # print >> sys.stderr, '\t'.join(F)
                     tabixErrorFlag2 = 1
@@ -184,10 +179,6 @@ def get_snv_junction2(input_file, output_file, mutation_file, donor_size, accept
  
                         # base substitution
                         if len(mutation[3]) == 1 and len(mutation[4]) == 1 and reg[1] <= int(mutation[1]) <= reg[2]:
-                            motifSeq = ""
-                            if reg[3] == "Acceptor": motifSeq = splicingAcceptorMotif[0] + splicingAcceptorMotif[1]                  
-                            if reg[3] == "Donor": motifSeq = splicingDonnorMotif[0] + splicingDonnorMotif[1]
-
                             if reg[3] == "Acceptor" and reg[4] == "+": canonical_start_pos = reg[2] - acceptor_size_exon - 1
                             if reg[3] == "Acceptor" and reg[4] == "-": canonical_start_pos = reg[1] + acceptor_size_exon 
                             if reg[3] == "Donor" and reg[4] == "+": canonical_start_pos = reg[1] + donor_size_exon 
@@ -222,7 +213,6 @@ def get_sv_junction(input_file, output_file, sv_file, genome_id, is_grc):
     """
 
     sv_comp_margin = 20
-    exon_comp_margin = 10
 
 
     hout = open(output_file, 'w')
@@ -250,28 +240,13 @@ def get_sv_junction(input_file, output_file, sv_file, genome_id, is_grc):
             sj_start = int(F[header2ind["SJ_2"]]) - 1
             sj_end = int(F[header2ind["SJ_3"]]) + 1
 
-            gene1 = F[header2ind["Gene_1"]].split(';')
-            gene2 = F[header2ind["Gene_2"]].split(';')
-            junction1 = F[header2ind["Is_Boundary_1"]].split(';')
-            junction2 = F[header2ind["Is_Boundary_2"]].split(';')
-
-
-            """
-            # just consider exon skipping genes
-            for i in range(0, len(gene1)):
-                if junction1[i] != "*" and junction2[i] != "*": 
-                    targetGene.append(gene1[i])
-                    targetGene.append(gene2[i])
-            targetGene = list(set(targetGene))
-            """
-
             associated_sv_list = []
             ##########
             # rough check for the mutation between the spliced region
             tabixErrorFlag1 = 0
             try:
                 sv_list = sv_tb.fetch(sj_chr, sj_start - sv_comp_margin, sj_end + sv_comp_margin)
-            except ValueError as inst:
+            except ValueError:
                 # print >> sys.stderr, "%s: %s at the following key:" % (type(inst), inst.args)
                 tabixErrorFlag1 = 1
 

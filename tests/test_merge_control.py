@@ -1,6 +1,5 @@
 #! /usr/bin/env python
 
-from __future__ import print_function
 import unittest
 import os, glob, gzip, tempfile, shutil
 import junc_utils

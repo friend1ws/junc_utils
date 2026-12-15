@@ -1,13 +1,6 @@
 #! /usr/bin/env python
 
-from __future__ import print_function
 import sys, subprocess
-
-# for python2 and 3 compatibility
-try:
-    import itertools.izip as zip
-except ImportError:
-    pass
 
 import annot_utils.gene, annot_utils.exon, annot_utils.coding
 

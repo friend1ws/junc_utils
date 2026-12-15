@@ -1,6 +1,5 @@
 #! /usr/bin/env python
 
-from __future__ import print_function
 import sys, os, subprocess
 from . import utils
 from .logger import get_logger
