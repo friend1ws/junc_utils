@@ -1,6 +1,5 @@
 #! /usr/bin/env python
 
-from __future__ import print_function
 import gzip
 import pysam
 
@@ -14,6 +13,9 @@ def convert_anno2vcf(input_file, output_file, reference, header = False):
 
     hin = open(input_file, 'r')
     hout = open(output_file, 'w')
+
+    # pysam.faidx is not used, because it does not return the sequence in pysam 0.24
+    reference_fasta = pysam.FastaFile(reference)
 
     """
     # get current date
@@ -44,22 +46,14 @@ def convert_anno2vcf(input_file, output_file, reference, header = False):
         # insertion
         if F[3] == "-":
             # get the sequence for the reference base
-            seq = ""    
-            for item in pysam.faidx(reference, F[0] + ":" + str(F[1]) + "-" + str(F[1])):
-                seq = seq + item.rstrip('\n')
-            seq = seq.replace('>', '')
-            seq = seq.replace(F[0] + ":" + str(F[1]) + "-" + str(F[1]), '')
+            seq = reference_fasta.fetch(F[0], int(F[1]) - 1, int(F[1]))
             ref, alt = seq, seq + F[4]
 
 
         # deletion
         if F[4] == "-":
             # get the sequence for the reference base
-            seq = ""    
-            for item in pysam.faidx(reference, F[0] + ":" + str(int(F[1]) - 1) + "-" + str(int(F[1]) - 1)):
-                seq = seq + item.rstrip('\n')
-            seq = seq.replace('>', '')
-            seq = seq.replace(F[0] + ":" + str(int(F[1]) - 1) + "-" + str(int(F[1]) - 1), '')
+            seq = reference_fasta.fetch(F[0], int(F[1]) - 2, int(F[1]) - 1)
             pos, ref, alt = str(int(F[1]) - 1), seq + F[3], seq
 
 
@@ -91,7 +85,6 @@ def remove_vcf_header(input_file, output_file):
 def convert_genosv2bed(input_file, output_file):
 
     hout = open(output_file, 'w')
-    num = 1
     with open(input_file, 'r') as hin:
         for line in hin:
             F = line.rstrip('\n').split('\t')
