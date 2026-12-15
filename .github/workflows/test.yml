@@ -1,0 +1,32 @@
+name: test
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      # bgzip, tabix and bedtools
+      - run: sudo apt-get update && sudo apt-get install -y tabix bedtools
+
+      # requests is used only by the tests
+      - run: pip install . requests
+
+      # tests/test_associate.py skips its own download when this file exists
+      - name: Download reference genome
+        run: |
+          mkdir -p tests/resource/reference_genome
+          wget -q -O GRCh37.fa.gz https://ftp.ensembl.org/pub/grch37/current/fasta/homo_sapiens/dna/Homo_sapiens.GRCh37.dna.primary_assembly.fa.gz
+          gunzip -c GRCh37.fa.gz > tests/resource/reference_genome/GRCh37.fa
+          rm GRCh37.fa.gz
+
+      - run: python -m unittest discover -s tests -t .
