@@ -5,10 +5,10 @@ import sys, re, subprocess
 import annot_utils.gene, annot_utils.exon
 import pysam
 
-def check_splicing_junction_for_exonization(exonizaiton_junction, output_file, genome_id, is_grc, min_new_intron_size, boundary_margin):
+def check_splicing_junction_for_exonization(exonizaiton_junction, output_file, genome_id, is_grc, min_new_intron_size, boundary_margin, gene_model = "gencode"):
 
-    annot_utils.gene.make_gene_info(output_file + ".tmp.refGene.bed.gz", "refseq", genome_id, is_grc, True)
-    annot_utils.exon.make_exon_info(output_file + ".tmp.refExon.bed.gz", "refseq", genome_id, is_grc, True)
+    annot_utils.gene.make_gene_info(output_file + ".tmp.refGene.bed.gz", gene_model, genome_id, is_grc, True)
+    annot_utils.exon.make_exon_info(output_file + ".tmp.refExon.bed.gz", gene_model, genome_id, is_grc, True)
 
     gene_tb = pysam.TabixFile(output_file + ".tmp.refGene.bed.gz")
     exon_tb = pysam.TabixFile(output_file + ".tmp.refExon.bed.gz")

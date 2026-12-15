@@ -86,7 +86,7 @@ def associate_main(args):
             print("Error in bgzip compression", file = sys.stderr)
             sys.exit(1)
 
-        s_ret = subprocess.call(["tabix", "-p", "vcf", output_file + ".mutran_tmp.vcf.gz"])
+        s_ret = subprocess.call(["tabix", "-f", "-p", "vcf", output_file + ".mutran_tmp.vcf.gz"])
         if s_ret != 0:
             print("Error in tabix indexing", file = sys.stderr)
             sys.exit(1)
@@ -109,7 +109,7 @@ def associate_main(args):
             sys.exit(1)
     
         
-        s_ret = subprocess.call(["tabix", "-p", "bed", output_file + ".mutran_tmp.bedpe.gz"])
+        s_ret = subprocess.call(["tabix", "-f", "-p", "bed", output_file + ".mutran_tmp.bedpe.gz"])
         if s_ret != 0:
             print("Error in tabix indexing", file = sys.stderr)
             sys.exit(1)
@@ -119,26 +119,11 @@ def associate_main(args):
     ##########
     # associate mutation and junction
     if not is_sv:
-        """
-        associate.get_snv_junction(args.annotated_junction_file,
-                                   output_file,
-                                   output_file + ".mutran_tmp.vcf.gz",
-                                   args.annotation_dir, True, args.skip_creation_indel)
-                                   # args.annotation_dir, args.is_edit_dist, args.skip_creation_indel)
-        """
-
-        if not args.only_dist:
-            associate.get_snv_junction2(args.annotated_junction_file,
-                                        output_file,
-                                        output_file + ".mutran_tmp.vcf.gz",
-                                        args.donor_size, args.acceptor_size,
-                                        args.genome_id, is_grc,
-                                        args.branchpoint, args.branchpoint_size)
-        else:
-            associate.get_snv_junction_only_dist(args.annotated_junction_file, 
-                                                 output_file, 
-                                                 output_file + ".mutran_tmp.vcf.gz",
-                                                 args.annotation_dir, args.only_dist_search_margin)
+        associate.get_snv_junction2(args.annotated_junction_file,
+                                    output_file,
+                                    output_file + ".mutran_tmp.vcf.gz",
+                                    args.donor_size, args.acceptor_size,
+                                    args.gene_model, args.genome_id, is_grc)
 
     else:
         associate.get_sv_junction(args.annotated_junction_file,
@@ -240,7 +225,7 @@ def merge_control_main(args):
         sys.exit(1)
 
 
-    s_ret = subprocess.call(["tabix", "-p", "bed", output_file])
+    s_ret = subprocess.call(["tabix", "-f", "-p", "bed", output_file])
     if s_ret != 0:
         print("Error in indexing merged junction file", file = sys.stderr)
         sys.exit(1)
@@ -261,7 +246,7 @@ def exonization_pair_main(args):
 
     # exonization_info = [chromosome, authentic exon-intron boundary, opposite exon-intron boundary, new splice site, strand, donor or acceptor]
 
-    import exonization_pair
+    from . import exonization_pair
 
     exonization_info = exonization_pair.check_splicing_junction_for_exonization(args.half_exonizaiton_junction, args.output_file, 
                          args.genome_id, args.grc, args.min_new_intron_size, args.boundary_margin)

@@ -1,7 +1,7 @@
 #! /usr/bin/env python
 
 from __future__ import print_function
-import sys, gzip
+import gzip
 import pysam
 
 def convert_anno2vcf(input_file, output_file, reference, header = False):

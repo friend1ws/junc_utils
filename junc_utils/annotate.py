@@ -1,7 +1,6 @@
 #! /usr/bin/env python
 
 from __future__ import print_function
-import pysam 
 import sys, subprocess
 
 # for python2 and 3 compatibility
@@ -13,7 +12,7 @@ except ImportError:
 import annot_utils.gene, annot_utils.exon, annot_utils.coding
 
 
-def annot_junction(input_file, output_file, junction_margin, exon_margin, gene_model = "refseq", genome_id = "hg19", is_grc = True):
+def annot_junction(input_file, output_file, junction_margin, exon_margin, gene_model = "gencode", genome_id = "hg38", is_grc = True):
     """
         The purpose of this script is to classify splicing changes
         mainly by comparing the two breakpoints with the exon-intorn junction of genes

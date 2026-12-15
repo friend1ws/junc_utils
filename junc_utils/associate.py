@@ -1,13 +1,13 @@
 #! /usr/bin/env python
 
 from __future__ import print_function
-import sys, subprocess, pkg_resources
+import subprocess
 import pysam
 import annot_utils.exon
 
 
-def get_snv_junction2(input_file, output_file, mutation_file, donor_size, acceptor_size, 
-                      genome_id, is_grc, is_branchpoint, branch_size):
+def get_snv_junction2(input_file, output_file, mutation_file, donor_size, acceptor_size,
+                      gene_model, genome_id, is_grc):
 
     """
         a script for detecting candidate somatic substitutions causing splicing changes
@@ -24,7 +24,6 @@ def get_snv_junction2(input_file, output_file, mutation_file, donor_size, accept
 
     donor_size_exon, donor_size_intron = [int(x) for x in donor_size.split(',')]
     acceptor_size_intron, acceptor_size_exon = [int(x) for x in acceptor_size.split(',')]
-    branch_size_intron, branch_size_exon = [int(x) for x in branch_size.split(',')]
 
     searchMargin1 = 100 
     searchMargin2 = 10
@@ -32,21 +31,13 @@ def get_snv_junction2(input_file, output_file, mutation_file, donor_size, accept
     splicingDonnorMotif = ["AG", "GTRAGT"]
     splicingAcceptorMotif = ["YYYYNCAG", "G"]
 
-    annot_utils.exon.make_exon_info(output_file + ".tmp.refExon.bed.gz", "refseq", genome_id, is_grc, True)
+    # the gene names have to be the same as those in the annotated junction file (junc_utils annotate)
+    annot_utils.exon.make_exon_info(output_file + ".tmp.refExon.bed.gz", gene_model, genome_id, is_grc, True)
 
     hout = open(output_file, 'w')
 
     mutation_tb = pysam.TabixFile(mutation_file)
     exon_tb = pysam.TabixFile(output_file + ".tmp.refExon.bed.gz")
-    if is_branchpoint:
-        if genome_id != "hg19":
-            print("branchpoint can be used only for hg19", file = sys.stderr)
-            sys.exit(1)
-        if is_grc:
-            branchpoint_bed = pkg_resources.resource_filename("annot_utils", "data/hg19/branchpoint_signal.grc.bed.gz")
-        else:
-            branchpoint_bed = pkg_resources.resource_filename("annot_utils", "data/hg19/branchpoint_signal.bed.gz")
-        branch_tb = pysam.TabixFile(branchpoint_bed)
 
     header2ind = {}
     with open(input_file, 'r') as hin:
@@ -159,25 +150,6 @@ def get_snv_junction2(input_file, output_file, mutation_file, donor_size, accept
                             splicingMotifRegions.append((exon[0], int(exon[2]) - acceptor_size_exon + 1, int(exon[2]) + acceptor_size_intron, "Acceptor", "-", 1))
 
 
-                # check branchpoint within the spliced regions
-                if is_branchpoint:
-                    tabixErrorFlag3 = 0
-                    try:
-                        branche_lines = branch_tb.fetch(chr_name, firstSearchRegion[1], firstSearchRegion[2])
-                    except Exception as inst:
-                        print("%s: %s at the following key:" % (type(inst), inst.args), file = sys.stderr)
-                        print('\t'.join(F), file = sys.stderr)
-                        tabixErrorFlag3 = 3
-
-                    if tabixErrorFlag3 == 0:
-                        for branch_line in branche_lines:
-                            branch = branch_line.split('\t')
-                            if branch[5] == "+":
-                                splicingMotifRegions.append((branch[0], int(branch[2]) - branch_size_intron, int(branch[2]) + branch_size_exon - 1, "Branchpoint", "+", 1))
-                            else:
-                                splicingMotifRegions.append((branch[0], int(branch[2]) - branch_size_exon + 1, int(branch[2]) + branch_size_intron, "Branchpoint", "-", 1))
-
-
                 splicingMotifRegions = list(set(splicingMotifRegions))
 
                 # compare each mutation with exon-intron junction regions and non-exon-intorn junction breakpoints.
@@ -194,35 +166,18 @@ def get_snv_junction2(input_file, output_file, mutation_file, donor_size, accept
                             indel_end = int(mutation[1]) + len(mutation[3]) - 1 if len(mutation[3]) > 1 else indel_start
                             if indel_start <= reg[2] and reg[1] <= indel_end:
                            
-                                if reg[3] in ["Acceptor", "Donor"]: 
-                                    if reg[3] == "Acceptor" and reg[4] == "+": canonical_start_pos = reg[2] - acceptor_size_exon - 1
-                                    if reg[3] == "Acceptor" and reg[4] == "-": canonical_start_pos = reg[1] + acceptor_size_exon 
-                                    if reg[3] == "Donor" and reg[4] == "+": canonical_start_pos = reg[1] + donor_size_exon 
-                                    if reg[3] == "Donor" and reg[4] == "-": canonical_start_pos = reg[2] - donor_size_exon - 1
+                                if reg[3] == "Acceptor" and reg[4] == "+": canonical_start_pos = reg[2] - acceptor_size_exon - 1
+                                if reg[3] == "Acceptor" and reg[4] == "-": canonical_start_pos = reg[1] + acceptor_size_exon 
+                                if reg[3] == "Donor" and reg[4] == "+": canonical_start_pos = reg[1] + donor_size_exon 
+                                if reg[3] == "Donor" and reg[4] == "-": canonical_start_pos = reg[2] - donor_size_exon - 1
 
-                                    is_canonical = "Non-canonical"
-                                    if len(mutation[3]) > 1: # deletion
-                                        if indel_start <= canonical_start_pos + 1 and canonical_start_pos <= indel_end:
-                                            is_canonical = "Canonical"
-                                    else: # insertion
-                                        if indel_start == canonical_start_pos + 1:
-                                            is_canonical = "Canonical"
-
-                                # branch point
-                                else:
-                                    if reg[4] == "+": canonical_start_pos = reg[2] - branch_size_exon + 1
-                                    if reg[4] == "-": canonical_start_pos = reg[1] + branch_size_exon - 1
- 
-                                    is_canonical = "Non-canonical"
-                                    if len(mutation[3]) > 1: # deletion
-                                        if indel_start <= canonical_start_pos and canonical_start_pos <= indel_end:
-                                            is_canonical = "Canonical"
-                                    else: # insertion
-                                        pass
-
-
-
-
+                                is_canonical = "Non-canonical"
+                                if len(mutation[3]) > 1: # deletion
+                                    if indel_start <= canonical_start_pos + 1 and canonical_start_pos <= indel_end:
+                                        is_canonical = "Canonical"
+                                else: # insertion
+                                    if indel_start == canonical_start_pos + 1:
+                                        is_canonical = "Canonical"
 
                                 if reg[5] == 0: RegMut.append([reg, reg[3] + " creation", is_canonical])
                                 if reg[5] == 1: RegMut.append([reg, reg[3] + " disruption", is_canonical])
@@ -233,21 +188,12 @@ def get_snv_junction2(input_file, output_file, mutation_file, donor_size, accept
                             if reg[3] == "Acceptor": motifSeq = splicingAcceptorMotif[0] + splicingAcceptorMotif[1]                  
                             if reg[3] == "Donor": motifSeq = splicingDonnorMotif[0] + splicingDonnorMotif[1]
 
-                            is_canonical = "Non-canonical"
-                            if reg[3] in ["Acceptor", "Donor"]:
-                                if reg[3] == "Acceptor" and reg[4] == "+": canonical_start_pos = reg[2] - acceptor_size_exon - 1
-                                if reg[3] == "Acceptor" and reg[4] == "-": canonical_start_pos = reg[1] + acceptor_size_exon 
-                                if reg[3] == "Donor" and reg[4] == "+": canonical_start_pos = reg[1] + donor_size_exon 
-                                if reg[3] == "Donor" and reg[4] == "-": canonical_start_pos = reg[2] - donor_size_exon - 1
+                            if reg[3] == "Acceptor" and reg[4] == "+": canonical_start_pos = reg[2] - acceptor_size_exon - 1
+                            if reg[3] == "Acceptor" and reg[4] == "-": canonical_start_pos = reg[1] + acceptor_size_exon 
+                            if reg[3] == "Donor" and reg[4] == "+": canonical_start_pos = reg[1] + donor_size_exon 
+                            if reg[3] == "Donor" and reg[4] == "-": canonical_start_pos = reg[2] - donor_size_exon - 1
 
-                                is_canonical = "Canonical" if canonical_start_pos <= int(mutation[1]) <= canonical_start_pos + 1 else "Non-canonical"
-
-                            # branchpoint 
-                            else:
-                                if reg[4] == "+": canonical_start_pos = reg[2] - branch_size_exon + 1 
-                                if reg[4] == "-": canonical_start_pos = reg[1] + branch_size_exon - 1 
-
-                                is_canonical = "Canonical" if canonical_start_pos == int(mutation[1]) else "Non-canonical"
+                            is_canonical = "Canonical" if canonical_start_pos <= int(mutation[1]) <= canonical_start_pos + 1 else "Non-canonical"
 
 
                             if reg[5] == 0: RegMut.append([reg, reg[3] + " creation", is_canonical])
@@ -264,65 +210,6 @@ def get_snv_junction2(input_file, output_file, mutation_file, donor_size, accept
     subprocess.call(["rm", "-rf", output_file + ".tmp.refExon.bed.gz.tbi"])
 
 
-
-def get_snv_junction_only_dist(input_file, output_file, mutation_file, annotation_dir, searchMargin):
-
-    ref_exon_bed = annotation_dir + "/refExon.bed.gz"
-    grch2ucsc_file = annotation_dir + "/grch2ucsc.txt"
-
-    # relationship between CRCh and UCSC chromosome names
-    grch2ucsc = {}
-    with open(grch2ucsc_file, 'r') as hin:
-        for line in hin:
-            F = line.rstrip('\n').split('\t')
-            grch2ucsc[F[0]] = F[1]
-
-    hout = open(output_file, 'w')
-    mutation_tb = tabix.open(mutation_file)
-
-    header2ind = {}
-    with open(input_file, 'r') as hin:
-        
-        # read header
-        header = hin.readline().rstrip('\n').split('\t')
-        for i in range(len(header)):
-            header2ind[header[i]] = i
-
-        # print header
-        print('\t'.join(header) + '\t' + "Mutation_Key" + '\t' + "Motif_Pos" + '\t' + "Mutation_Type" + '\t' + "Is_Canonical", file = hout)
-
-        for line in hin:
-            F = line.rstrip('\n').split('\t') 
-
-            sj_start = int(F[header2ind["SJ_2"]]) - 1
-            sj_end = int(F[header2ind["SJ_3"]]) + 1
-
-            if F[header2ind["Splicing_Class"]] not in ["Exon skipping", "Alternative 3'SS", "Alternative 5'SS",
-                                                       "Intronic alternative 3'SS", "Intronic alternative 5'SS"]: continue
-
-
-            firstSearchRegion = [F[header2ind["SJ_1"]], sj_start, sj_end]
-
-            ##########
-            # rough check for the mutation between the spliced region
-            tabixErrorFlag1 = 0
-            try:
-                mutations = mutation_tb.query(firstSearchRegion[0], firstSearchRegion[1] - searchMargin, firstSearchRegion[2] + searchMargin)
-            except Exception as inst:
-                # print >> sys.stderr, "%s: %s at the following key:" % (type(inst), inst.args)
-                # print >> sys.stderr, '\t'.join(F)
-                tabixErrorFlag1 = 1
-
-            # if there are some mutaions
-            if tabixErrorFlag1 == 0 and mutations is not None:
-
-                for mutation in mutations:
-
-                    mut_print_str = ','.join([mutation[i] for i in [0, 1, 3, 4]])
-                    print('\t'.join(F) + '\t' + mut_print_str + '\t' + "---,---" + '\t' + "---" + '\t' + "---", file = hout)
-
-
-    hout.close()
 
 def get_sv_junction(input_file, output_file, sv_file, genome_id, is_grc):
 # def get_sv_junction(input_file, output_file, mutation_file, annotation_dir):

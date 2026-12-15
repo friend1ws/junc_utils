@@ -53,13 +53,13 @@ def create_parser():
     # annotate.add_argument("annotation_dir", metavar = "annotation_dir", default = None, type = str,
     #                       help = "the path to the database directory")
 
-    annotate.add_argument("--gene_model", choices = ["refseq", "gencode"], default = "refseq",
-                       help = "gene model (refGene or ensGene) (default: %(default)s)")
+    annotate.add_argument("--gene_model", choices = ["refseq", "gencode"], default = "gencode",
+                          help = "Gene model (default: %(default)s)")
 
     annotate.add_argument("--grc", default = False, action = 'store_true',
                           help = "Deprecated. This is not used any more. Convert chromosome names to Genome Reference Consortium nomenclature (default: %(default)s)")
 
-    annotate.add_argument("--genome_id", choices = ["hg19", "hg38", "mm10"], default = "hg19",
+    annotate.add_argument("--genome_id", choices = ["hg19", "hg38", "mm10"], default = "hg38",
                           help = "Genome id used for selecting UCSC-GRC chromosome name corresponding files (default: %(default)s)")
 
     annotate.add_argument("--junction_margin", type = int, default = 3,
@@ -88,10 +88,13 @@ def create_parser():
     # associate.add_argument("annotation_dir", metavar = "annotation_dir", type = str,
     #                        help = "the path to database directory")
 
+    associate.add_argument("--gene_model", choices = ["refseq", "gencode"], default = "gencode",
+                           help = "Gene model, which has to be the same as the one used in junc_utils annotate (default: %(default)s)")
+
     associate.add_argument("--grc", default = False, action = 'store_true',
                            help = "Deprecated. This is not used any more. Convert chromosome names to Genome Reference Consortium nomenclature (default: %(default)s)")
 
-    associate.add_argument("--genome_id", choices = ["hg19", "hg38", "mm10"], default = "hg19",
+    associate.add_argument("--genome_id", choices = ["hg19", "hg38", "mm10"], default = "hg38",
                            help = "Genome id used for selecting UCSC-GRC chromosome name corresponding files (default: %(default)s)")
 
     associate.add_argument("--donor_size", metavar = "donor_size", default = "3,6", type = str,
@@ -114,20 +117,8 @@ def create_parser():
     # associate.add_argument("--skip_creation_indel", default = False, action = 'store_true',
     #                        help = "do not consider indels around splicing junctions (putative splicing motif creatin indels)")
 
-    associate.add_argument('--only_dist', action='store_true',
-                           help = "Associate all mutations within the junctions plus specified margin (this is mainly for evaluation)")
-
-    associate.add_argument("--only_dist_search_margin", metavar = "only_dist_search_margin", default = 100, type = int,
-                           help = "Margin size used when only_dist option is active (default: %(default)s)")
-
     associate.add_argument('--sv', action='store_true',
                            help = "Analysis structural variation file")
-
-    associate.add_argument('--branchpoint', action='store_true',
-                           help = "Include branch points to the association analysis")
-
-    associate.add_argument("--branchpoint_size", metavar = "branchpoint_size", default = "3,2", type = str,
-                           help = "Splicing branchpoint size (intronic-side region size, exonic-side region size) (default: %(default)s)")
 
     associate.set_defaults(func = associate_main)
 
@@ -179,7 +170,7 @@ def create_parser():
     exonization_pair.add_argument("--grc", default = False, action = 'store_true',
                                   help = "convert chromosome names to Genome Reference Consortium nomenclature (default: %(default)s)")
 
-    exonization_pair.add_argument("--genome_id", choices = ["hg19", "hg38", "mm10"], default = "hg19",
+    exonization_pair.add_argument("--genome_id", choices = ["hg19", "hg38", "mm10"], default = "hg38",
                                   help = "the genome id used for selecting UCSC-GRC chromosome name corresponding files (default: %(default)s)")
 
     exonization_pair.add_argument("--read_num_thres", type = int, default = 2,
