@@ -73,10 +73,12 @@ def convert_anno2vcf(input_file, output_file, reference, header = False):
 def remove_vcf_header(input_file, output_file):
 
     hout = open(output_file, 'w')
-    with open(input_file, 'r') as hin:
-        for line in hin:
-            line = line.rstrip('\n')
-            if not line.startswith('#'): print(line, file = hout)
+    hin = gzip.open(input_file, 'rt') if input_file.endswith(".gz") else open(input_file, 'r')
+    for line in hin:
+        line = line.rstrip('\n')
+        if not line.startswith('#'): print(line, file = hout)
+
+    hin.close()
 
     hout.close()
 

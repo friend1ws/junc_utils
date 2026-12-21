@@ -3,7 +3,7 @@
 # Tests with the default settings (hg38, gencode) on small synthetic data (see make_hg38_synthetic_test_data.py)
 
 import unittest
-import os, tempfile, shutil, filecmp
+import os, gzip, tempfile, shutil, filecmp
 import junc_utils
 
 class TestHg38(unittest.TestCase):
@@ -31,6 +31,19 @@ class TestHg38(unittest.TestCase):
         output_file = self.tmp_dir + "/test.associate.tab"
         args = self.parser.parse_args(["associate", self.data_dir + "/test.annotate.tab",
                                        self.data_dir + "/test.mutation.vcf", output_file])
+        args.func(args)
+
+        self.assertTrue(filecmp.cmp(output_file, self.data_dir + "/test.associate.tab", shallow=False))
+
+
+    def test_associate_vcf_gz(self):
+
+        mutation_file = self.tmp_dir + "/test.mutation.vcf.gz"
+        with open(self.data_dir + "/test.mutation.vcf", 'rb') as hin, gzip.open(mutation_file, 'wb') as hout:
+            shutil.copyfileobj(hin, hout)
+
+        output_file = self.tmp_dir + "/test.associate.tab"
+        args = self.parser.parse_args(["associate", self.data_dir + "/test.annotate.tab", mutation_file, output_file])
         args.func(args)
 
         self.assertTrue(filecmp.cmp(output_file, self.data_dir + "/test.associate.tab", shallow=False))
