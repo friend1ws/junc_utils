@@ -101,10 +101,10 @@ def create_parser():
                            help = "Splicing donor site size (exonic region size, intronic region size) (default: %(default)s)")
 
     associate.add_argument("--acceptor_size", metavar = "acceptor_size", default = "6,1", type = str,
-                           help = "Splicing donor site size (intronic region size, exonic region size) (default: %(default)s)")
+                           help = "Splicing acceptor site size (intronic region size, exonic region size) (default: %(default)s)")
 
     associate.add_argument("--reference", metavar = "reference.fa", type = str,
-                           help = "Path to the reference genomoe sequence (necessary for anno format)")
+                           help = "Path to the reference genome sequence (necessary for anno format)")
 
     associate.add_argument("--debug", default = False, action = 'store_true', help = "Keep intermediate files")
 

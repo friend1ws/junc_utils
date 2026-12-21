@@ -1,47 +1,35 @@
 #! /usr/bin/env python
 
 import unittest
-import os, glob, gzip, tempfile, shutil
+import os, gzip, tempfile, shutil
 import junc_utils
-# from .check_download import *
 
 class TestMergeControl(unittest.TestCase):
 
     def setUp(self):
         self.parser = junc_utils.parser.create_parser()
-
+        self.data_dir = os.path.dirname(os.path.abspath(__file__)) + "/data/hg38"
+        self.tmp_dir = tempfile.mkdtemp()
 
     def tearDown(self):
-        pass 
+        shutil.rmtree(self.tmp_dir)
 
 
     def test1(self):
 
-        cur_dir = os.path.dirname(os.path.abspath(__file__))
-        tmp_dir = tempfile.mkdtemp()
+        input_list_file = self.tmp_dir + "/SJ_out_tab_list.txt"
+        with open(input_list_file, 'w') as hout:
+            for sample in ["COLO829_SKIN", "HCC1954_BREAST", "NCIH2009_LUNG"]:
+                print(self.data_dir + "/" + sample + ".SJ.out.tab", file = hout)
 
-        all_sj_file = glob.glob(cur_dir + "/data/*.out.tab")
-        with open(tmp_dir + "/CCLE.SJ_out_tab.list.txt", 'w') as hout:
-            for sj_file in sorted(all_sj_file):
-                if os.path.basename(sj_file) in ["CCLE-HCC1143-RNA-08.SJ.out.tab", "CCLE-HCC1954-RNA-08.SJ.out.tab", "CCLE-MCF7-RNA-08.SJ.out.tab"]:
-                    print(sj_file, file = hout)
-
-
-        input_list_file = tmp_dir + "/CCLE.SJ_out_tab.list.txt"
-        output_file = tmp_dir + "/merge_control.bed.gz"
-        answer_file = cur_dir + "/data/merge_control/merge_control.bed.gz"
-
+        output_file = self.tmp_dir + "/merge_control.bed.gz"
         args = self.parser.parse_args(["merge_control", input_list_file, output_file])
         args.func(args)
 
-        # compressed bytes depend on the bgzip version, so compare the uncompressed contents
-        with gzip.open(output_file, 'rb') as hin1, gzip.open(answer_file, 'rb') as hin2:
+        # compare the decompressed content, because the bytes of bgzip output depend on the htslib build
+        with gzip.open(output_file, 'rb') as hin1, gzip.open(self.data_dir + "/merge_control.bed.gz", 'rb') as hin2:
             self.assertTrue(hin1.read() == hin2.read())
 
 
-        shutil.rmtree(tmp_dir)
-
 if __name__ == "__main__":
     unittest.main()
-
-

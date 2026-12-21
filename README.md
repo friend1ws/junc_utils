@@ -86,4 +86,6 @@ junc_utils associate [-h] [--gene_model {refseq,gencode}]
 - The default of `--genome_id` is `hg38` (it was `hg19`), following `annot_utils` v0.4.1.
 - Gene names are shown as `symbol(transcript ID)` with the version suffix of the transcript ID (e.g., `TP53(ENST00000269305.9)`, `TP53(NM_000546.6)`).
 - `--only_dist` and `--branchpoint` of `associate` are removed (they did not work any more).
+- `associate` reads a mutation file whose name ends with `.vcf.gz` (it failed to read the gzipped file).
+- All the tests use small hg38 data in `tests/data/hg38` and need no download: subsets of the junctions (SJ.out.tab) of CCLE RNA-seq aligned by STAR, somatic mutations and SVs of HCC1954 called on hg38 WGS, and a reference genome masked except around the mutations (`tests/make_hg38_test_data.py`), and synthetic junctions and mutations on MET and TP53 (`tests/make_hg38_synthetic_test_data.py`).
 

@@ -8,48 +8,21 @@ class TestFilter(unittest.TestCase):
 
     def setUp(self):
         self.parser = junc_utils.parser.create_parser()
-
+        self.data_dir = os.path.dirname(os.path.abspath(__file__)) + "/data/hg38"
+        self.tmp_dir = tempfile.mkdtemp()
 
     def tearDown(self):
-        pass 
+        shutil.rmtree(self.tmp_dir)
 
 
     def test1(self):
 
-        cur_dir = os.path.dirname(os.path.abspath(__file__))
-        tmp_dir = tempfile.mkdtemp()
-
-        input_file = cur_dir + "/data/CCLE-HCC1143-RNA-08.SJ.out.tab"
-        output_file = tmp_dir + "/CCLE-HCC1143-RNA-08.SJ.out.filter.tab"
-        answer_file = cur_dir + "/data/filter/CCLE-HCC1143-RNA-08.SJ.out.filter.tab"
- 
-        args = self.parser.parse_args(["filter", input_file, output_file])
+        output_file = self.tmp_dir + "/HCC1954_BREAST.SJ.out.filter.tab"
+        args = self.parser.parse_args(["filter", self.data_dir + "/HCC1954_BREAST.SJ.out.tab", output_file])
         args.func(args)
 
-        self.assertTrue(filecmp.cmp(output_file, answer_file, shallow=False))
-
-        shutil.rmtree(tmp_dir)
-
-
-    def test2(self):
-
-        cur_dir = os.path.dirname(os.path.abspath(__file__))
-        tmp_dir = tempfile.mkdtemp()
-
-        input_file = cur_dir + "/data/CCLE-GSU-RNA-08.SJ.out.tab"
-        output_file = tmp_dir + "/CCLE-GSU-RNA-08.SJ.out.filter.tab"
-        answer_file = cur_dir + "/data/filter/CCLE-GSU-RNA-08.SJ.out.filter.tab"
-
-        args = self.parser.parse_args(["filter", input_file, output_file])
-        args.func(args)
-
-        self.assertTrue(filecmp.cmp(output_file, answer_file, shallow=False))
-
-        shutil.rmtree(tmp_dir)
-
+        self.assertTrue(filecmp.cmp(output_file, self.data_dir + "/HCC1954_BREAST.SJ.out.filter.tab", shallow=False))
 
 
 if __name__ == "__main__":
     unittest.main()
-
-
