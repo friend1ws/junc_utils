@@ -1,6 +1,6 @@
 #! /usr/bin/env python
 
-# Tests with the default settings (hg38, gencode) on small synthetic data (see make_hg38_test_data.py)
+# Tests with the default settings (hg38, gencode) on small synthetic data (see make_hg38_synthetic_test_data.py)
 
 import unittest
 import os, tempfile, shutil, filecmp
