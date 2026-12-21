@@ -41,7 +41,7 @@ def associate_main(args):
     reference_genome = args.reference
 
     if args.mutation_format == "anno":
-        logger.warning("--mutation_format is deprepaced and ignored.")
+        logger.warning("--mutation_format is deprecated and ignored.")
 
     if args.grc == True:
         logger.warning("--grc argument is deprecated and ignored.")
